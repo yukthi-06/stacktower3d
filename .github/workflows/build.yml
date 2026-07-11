@@ -41,7 +41,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: StackTower3D-debug
-          path: android/build/outputs/apk/debug/android-debug.apk
+          path: android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
   # Tag builds (v*): produce a release-signed APK and publish a GitHub Release.
