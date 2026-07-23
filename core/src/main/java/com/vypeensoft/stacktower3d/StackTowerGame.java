@@ -522,9 +522,10 @@ public class StackTowerGame extends ApplicationAdapter {
             setAxisPos(movingBlock.center, axisPos(top.center));
             applyTransform(movingBlock);
             tower.add(movingBlock);
-            score += SCORE_PERFECT;
+            int points = (perfectStreak + 1) * 2;
+            score += points;
             flashAlpha = 0.55f;
-            addPopup("PERFECT  +" + SCORE_PERFECT, new Color(1f, 0.92f, 0.4f, 1f));
+            addPopup("PERFECT  +" + points, new Color(1f, 0.92f, 0.4f, 1f));
             perfectStreak++;
             float pitch = Math.min(1f + 0.05f * (perfectStreak - 1), 1.5f);
             playSound(sndPerfect, 0.8f, pitch);

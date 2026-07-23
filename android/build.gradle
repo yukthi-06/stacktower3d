@@ -97,29 +97,46 @@ dependencies {
     natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64"
 }
 
-// Extract the native .so libraries from the gdx-platform jars into jniLibs.
-tasks.register('copyAndroidNatives') {
-    doFirst {
-        file('libs/armeabi-v7a/').mkdirs()
-        file('libs/arm64-v8a/').mkdirs()
-        file('libs/x86_64/').mkdirs()
-        file('libs/x86/').mkdirs()
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.file.ArchiveOperations
+import javax.inject.Inject
 
-        configurations.natives.copy().files.each { jar ->
-            def outputDir = null
-            if (jar.name.endsWith('natives-armeabi-v7a.jar')) outputDir = file('libs/armeabi-v7a')
-            if (jar.name.endsWith('natives-arm64-v8a.jar')) outputDir = file('libs/arm64-v8a')
-            if (jar.name.endsWith('natives-x86_64.jar')) outputDir = file('libs/x86_64')
-            if (jar.name.endsWith('natives-x86.jar')) outputDir = file('libs/x86')
-            if (outputDir != null) {
-                copy {
-                    from zipTree(jar)
-                    into outputDir
+abstract class CopyNatives extends DefaultTask {
+    @InputFiles
+    abstract ConfigurableFileCollection getNativeJars()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract FileSystemOperations getFs()
+
+    @Inject
+    abstract ArchiveOperations getArchives()
+
+    @TaskAction
+    void execute() {
+        nativeJars.files.each { jar ->
+            String outputDirName = null
+            if (jar.name.endsWith('natives-armeabi-v7a.jar')) outputDirName = 'armeabi-v7a'
+            if (jar.name.endsWith('natives-arm64-v8a.jar')) outputDirName = 'arm64-v8a'
+            if (jar.name.endsWith('natives-x86_64.jar')) outputDirName = 'x86_64'
+            if (jar.name.endsWith('natives-x86.jar')) outputDirName = 'x86'
+            
+            if (outputDirName != null) {
+                fs.copy {
+                    from archives.zipTree(jar)
+                    into outputDir.dir(outputDirName)
                     include '*.so'
                 }
             }
         }
     }
+}
+
+tasks.register('copyAndroidNatives', CopyNatives) {
+    nativeJars.from(configurations.natives)
+    outputDir.set(layout.projectDirectory.dir('libs'))
 }
 
 tasks.matching { it.name.contains('merge') && it.name.contains('JniLibFolders') }.configureEach { packageTask ->
